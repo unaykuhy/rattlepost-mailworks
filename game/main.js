@@ -212,6 +212,39 @@ function buildStation(st, live) {
   }
 
 
+
+  // Station identity: distinct centerpiece dressing per station.
+  const idx = STATIONS.indexOf(st);
+  if (idx === 0) { // dock crane + hanging sacks
+    scene.add(box(.3, 5.6, .3, 0x6b4a2e, -5.4, 2.8, .8));
+    scene.add(box(4.6, .28, .28, 0x6b4a2e, -3.4, 5.5, .8));
+    for (let i = 0; i < 3; i++) { scene.add(cyl(.03,.03,1.4,0x2c2418,-4.6+i*1.3,4.8,.8)); const sack=sph(.5,0xb59a6b,-4.6+i*1.3,3.85,.8); sack.scale.y=.85; scene.add(sack); }
+  } else if (idx === 1) { // counterweight chains + big weights
+    for (const x of [-4.8, 4.8]) { scene.add(cyl(.05,.05,5.4,0x8a97a8,x,3.2,-.4)); scene.add(cyl(.55,.7,.9,0x3a3a44,x,1.1,-.4)); scene.add(torus(.4,.07,st.accent,x,2.2,-.4)); }
+  } else if (idx === 2) { // lantern canopy
+    for (let i = 0; i < 12; i++) { const l = makeProp('lantern', st, r); l.position.set(-5.2 + (i % 6) * 2.05, 4.35 + ((i / 6) | 0) * .95, 1.15); scene.add(l); }
+  } else if (idx === 4) { // rotunda ring
+    const ring = torus(3.1, .17, st.accent, 0, 3.4, -2.1); scene.add(ring);
+    for (let i = 0; i < 10; i++) scene.add(sph(.17, INK[i % 6], Math.cos(i / 10 * 6.283) * 3.1, 3.4 + Math.sin(i / 10 * 6.283) * 3.1, -2.05));
+  } else if (idx === 5) { // orchard trees
+    for (const x of [-4.9, -2.9, 2.9, 4.9]) { const t = makeProp('plant', st, r); t.scale.setScalar(2.1); t.position.set(x, 0, -.9); scene.add(t); }
+  } else if (idx === 6) { // loom frame with threads
+    scene.add(box(6.4, .3, .3, 0x6b4226, 0, 5.15, -2.9));
+    for (let i = 0; i < 18; i++) scene.add(cyl(.022,.022,3.4,INK[i%6],-2.9+i*.34,3.4,-2.9));
+  } else if (idx === 7) { // pneumatic pipe network
+    for (let i = 0; i < 4; i++) { const pipe = cyl(.24,.24,10.6,0x9fc4c9,0,4.9-i*.62,-3.15); pipe.rotation.z = Math.PI/2; scene.add(pipe); }
+    for (let i = 0; i < 6; i++) scene.add(cyl(.2,.2,1.6,st.accent2,-4.5+i*1.8,4.1,-3.1));
+  } else if (idx === 8) { // observatory dome + telescope
+    const dome = sph(2.3, st.wall, 0, 5.4, -2.6); dome.scale.y = .62; scene.add(dome);
+    const scope = cyl(.3,.42,2.6,st.accent,2.6,3.6,-1.2); scope.rotation.z = -.8; scene.add(scope);
+    for (let i = 0; i < 26; i++) scene.add(sph(.055,0xfff3b0,-5.6+r()*11.2,4.6+r()*1.7,-3.3));
+  } else if (idx === 9) { // launch mast + sails
+    scene.add(cyl(.14,.2,6.2,0x6b4226,0,3.1,-2.4));
+    for (const [x,y,c] of [[-1.7,4.6,st.accent],[1.7,4.6,st.accent2],[0,5.5,0xf2e7cf]]) {
+      const sail = cone(1.05,2.2,c,x,y,-2.4); sail.scale.z=.14; scene.add(sail);
+    }
+  }
+
   // --- density pass: foreground counter, side towers, pipes, posters, hanging parcels ---
   scene.add(box(11.8, .55, .7, 0x5c4433, 0, .12, 3.9));
   scene.add(box(12.1, .14, .95, st.accent, 0, .46, 3.9));
@@ -315,7 +348,10 @@ function loadStation(idx, keepScore = false) {
   $('sceneSel').value = idx;
   syncHud();
 }
+const save = JSON.parse(localStorage.getItem('rattlepost.save') || '{"cleared":[],"stamps":0}');
+function persist() { localStorage.setItem('rattlepost.save', JSON.stringify(save)); }
 function syncHud() {
+  $('evidence').textContent = found.size ? 'Evidence: ' + [...found].join(' · ') : 'Evidence drawer empty — find a mix-up.';
   $('found').textContent = `${found.size}/24`;
   $('left').textContent = 24 - found.size;
   $('score').textContent = score.toLocaleString('en-US');
@@ -345,11 +381,11 @@ function pick(side, ev) {
   if (hit && !found.has(hit.object.userData.diffId)) {
     found.add(hit.object.userData.diffId); totalFound++;
     combo++; score += 100 + combo * 10; addMarker(hit.object.userData.diffId);
-    $('msg').textContent = `Found ${hit.object.userData.diffId}`;
-    if (found.size === 24) $('msg').textContent = `${STATIONS[stationIdx].name} sealed!`;
+    $('msg').textContent = `Found ${hit.object.userData.diffId}`; beep(880);
+    if (found.size === 24) { $('msg').textContent = `${STATIONS[stationIdx].name} sealed! Stamp earned.`; if (!save.cleared.includes(stationIdx)) { save.cleared.push(stationIdx); save.stamps = save.cleared.length * 4; persist(); } }
   } else if (!hit || found.has(hit.object.userData.diffId)) {
     if (mode !== 'quiet') { strikes++; combo = 0; score = Math.max(0, score - 75); }
-    $('msg').textContent = 'Not a mix-up.';
+    $('msg').textContent = 'Not a mix-up.'; beep(180);
   }
   syncHud();
 }
@@ -376,6 +412,11 @@ function useHint() {
   syncHud();
 }
 $('hintBtn').addEventListener('click', useHint);
+$('blinkBtn').addEventListener('click', () => { renderers[1].domElement.style.opacity = .25; setTimeout(() => renderers[1].domElement.style.opacity = 1, 450); });
+$('nextBtn').addEventListener('click', () => loadStation((stationIdx + 1) % 10));
+let audio = null, muted = false;
+$('soundBtn').addEventListener('click', () => { muted = !muted; $('msg').textContent = muted ? 'Sound off' : 'Sound on'; });
+function beep(f) { if (muted) return; audio ??= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.value = .06; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .14); }
 $('pauseBtn').addEventListener('click', () => { paused = !paused; $('msg').textContent = paused ? 'Paused' : 'Resumed'; });
 addEventListener('keydown', e => {
   if (e.key === 'h' || e.key === 'H') useHint();
