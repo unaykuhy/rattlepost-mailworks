@@ -125,7 +125,7 @@ function buildStation(st, live) {
   for (let i = 0; i < 6; i++) scene.add(box(1.7, 5.6, .12, new THREE.Color(st.wall).offsetHSL(0, 0, i % 2 ? .05 : -.03).getHex(), -5 + i * 2, 3.1, -3.6));
   for (const x of [-6.1, 6.1]) { scene.add(box(.42, 6.6, .42, 0x4a3626, x, 3.3, -3.6)); scene.add(box(.42, 6.6, .42, 0x4a3626, x, 3.3, 3.4)); }
   for (let i = 0; i < 5; i++) scene.add(box(12.6, .3, .34, 0x5c4433, 0, 6.35, -3.4 + i * 1.7));
-  scene.add(box(12.6, .5, .4, st.accent, 0, 6.05, 3.55));
+  scene.add(box(12.6, .34, .4, st.accent, 0, 6.2, 3.55));
   for (const x of [-4.6, 4.6]) { // walking legs under the floor
     const leg = cyl(.34, .46, 2.6, 0x6b5636, x, -1.55, -.6); leg.rotation.z = x < 0 ? .18 : -.18; scene.add(leg);
     scene.add(box(1.5, .34, 1.1, 0x4a3626, x * 1.06, -2.9, -.6));
@@ -246,7 +246,7 @@ const renderers = [$('cvL'), $('cvR')].map(cv => {
   return rd;
 });
 const camera = new THREE.PerspectiveCamera(42, 1.35, .1, 80);
-camera.position.set(0, 3.4, 13.6); camera.lookAt(0, 2.55, -.6);
+camera.position.set(0, 3.7, 11.4); camera.lookAt(0, 2.7, -.8);
 
 let stationIdx = 3, mode = 'mail', found = new Set(), totalFound = 72;
 let score = 0, combo = 0, strikes = 0, hints = 2, elapsed = 0, paused = false, started = Date.now();
@@ -284,7 +284,7 @@ function syncHud() {
 function addMarker(id) {
   built.forEach((b, side) => {
     const t = b.targets.find(t => t.id === id);
-    const ring = torus(.52, .045, 0xffd23e, t.x, t.y, t.z + .35);
+    const ring = torus(.44, .04, 0xffd23e, t.x, t.y, t.z + .35);
     ring.material = new THREE.MeshBasicMaterial({ color: 0xffd23e });
     b.scene.add(ring); markers[side].push(ring);
     const dot = sph(.11, 0xffd23e, t.x, t.y + .58, t.z + .35);
