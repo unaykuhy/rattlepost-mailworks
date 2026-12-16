@@ -15,11 +15,37 @@ const STATIONS = [
   { id:'WC', name:'Wind Chart Observatory', wall:0x3a4a6b, floor:0x54483a, accent:0xa9c7e8, accent2:0xf0c878, sky:0xd8e8f8, prop:'chart' },
   { id:'LD', name:'Dawn Launch Deck', wall:0x6d8eaf, floor:0x5a4a3a, accent:0xd68b55, accent2:0xc6534d, sky:0xf6d9a8, prop:'kite' },
 ];
+
+function canvasTex(draw, w = 256, h = 256) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const woodTex = canvasTex((g, w, h) => {
+  g.fillStyle = '#8a6a42'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 46; i++) { g.strokeStyle = `rgba(60,38,18,${.12 + Math.random() * .25})`; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 8, w * .7, y - 8, w, y + 4); g.stroke(); }
+});
+const paperTex = canvasTex((g, w, h) => {
+  g.fillStyle = '#f2e7cf'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(120,90,50,.35)';
+  for (let y = 28; y < h; y += 22) { g.beginPath(); g.moveTo(18, y); g.lineTo(w - 18 - Math.random() * 60, y); g.stroke(); }
+  g.fillStyle = '#c6534d'; g.fillRect(w - 62, 14, 46, 54);
+  g.fillStyle = '#fff6de'; g.font = 'bold 26px Georgia'; g.fillText('✉', w - 52, 52);
+});
+const wallTex = canvasTex((g, w, h) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(0,0,0,.14)';
+  for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 3, h);
+  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .08})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+});
+
 const PAPER = [0xeadcc0, 0xf2e7cf, 0xe3d3ae, 0xfff6de];
 const INK = [0xc6534d, 0x2e6fb7, 0x4e9e5a, 0xf2c230, 0x9e5aa8, 0xe07a2e];
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-const mat = (c, r = .75) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: .12 });
+const mat = (c, r = .75) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: .12, map: c === 0x8a6a42 || c === 0x6b4a2e || c === 0x5c4433 ? woodTex : (PAPER.includes(c) ? paperTex : null) });
 function box(w, h, d, c, x, y, z, ry = 0) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
   m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; return m;
@@ -426,13 +452,24 @@ addEventListener('keydown', e => {
 // Dev staging hook for judge screenshots: exact HUD numbers from the concept.
 window.__rattle = {
   stage({ station = 3, foundCount = 11, score: s = 1950, combo: c = 11, strikes: st = 0, hints: h = 2, total = 83, elapsed: el = 138 }) {
-    loadStation(station, true);
+    $('title').style.display = 'none'; loadStation(station, true);
     score = s; combo = c; strikes = st; hints = h; totalFound = total; elapsed = el;
     built[0].targets.slice(0, foundCount).forEach(t => { found.add(t.id); addMarker(t.id); });
     syncHud();
   },
 };
 
+$('startBtn').addEventListener('click', () => { $('title').style.display = 'none'; loadStation(3); });
+$('titleBtn').addEventListener('click', () => { $('title').style.display = 'flex'; });
+const mapGrid = $('mapGrid');
+STATIONS.forEach((st, i) => {
+  const b = document.createElement('button');
+  b.textContent = `${i + 1}. ${st.name}${save.cleared.includes(i) ? ' ★' : ''}`;
+  b.addEventListener('click', () => { $('map').hidden = true; $('title').style.display = 'none'; loadStation(i); });
+  mapGrid.appendChild(b);
+});
+$('mapBtn').addEventListener('click', () => { $('map').hidden = false; });
+$('mapClose').addEventListener('click', () => { $('map').hidden = true; });
 loadStation(3); resize();
 function loop() {
   requestAnimationFrame(loop);
