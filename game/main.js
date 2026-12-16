@@ -211,6 +211,49 @@ function buildStation(st, live) {
     scene.children.at(-1).rotation.x = Math.PI / 2;
   }
 
+
+  // --- density pass: foreground counter, side towers, pipes, posters, hanging parcels ---
+  scene.add(box(11.8, .55, .7, 0x5c4433, 0, .12, 3.9));
+  scene.add(box(12.1, .14, .95, st.accent, 0, .46, 3.9));
+  for (let i = 0; i < 16; i++) {
+    const x = -5.3 + i * .71;
+    scene.add(box(.46, .3, .38, i % 3 ? PAPER[i % 4] : INK[i % 6], x, .68, 3.9, (r() - .5) * .4));
+    scene.add(sph(.08, INK[(i + 2) % 6], x + .2, .88, 3.75));
+  }
+  for (const sx of [-5.85, 5.85]) {
+    for (let lvl = 0; lvl < 5; lvl++) {
+      scene.add(box(.85, .12, 2.6, 0x6b4a2e, sx, .7 + lvl * 1.12, .4));
+      for (let i = 0; i < 4; i++) {
+        const prop = makeProp(['parcel','crate','lantern','plant','tube'][(lvl + i) % 5], st, r);
+        prop.scale.setScalar(.78); prop.position.set(sx, .76 + lvl * 1.12, -.55 + i * .62);
+        scene.add(prop);
+      }
+    }
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = -4.8 + i * 1.6;
+    scene.add(cyl(.16, .16, 5.9, i % 2 ? st.accent : 0x8a97a8, x, 3.1, -3.35));
+    scene.add(torus(.24, .06, st.accent2, x, 1.4 + (i % 3) * 1.5, -3.3));
+  }
+  for (let i = 0; i < 8; i++) {
+    const x = -4.9 + i * 1.4;
+    scene.add(cyl(.025, .025, .9, 0x2c2418, x, 5.75, 1.9));
+    const parcel = makeProp(i % 2 ? 'parcel' : 'lantern', st, r);
+    parcel.scale.setScalar(.85); parcel.position.set(x, 4.55, 1.9); parcel.rotation.y = r() * 2;
+    scene.add(parcel);
+  }
+  for (let i = 0; i < 6; i++) {
+    const poster = box(.95, 1.25, .05, INK[i % 6], -4.6 + i * 1.85, 5.15, -3.48, (r() - .5) * .12);
+    scene.add(poster);
+    scene.add(box(.7, .16, .06, PAPER[i % 4], -4.6 + i * 1.85, 5.5, -3.45));
+    scene.add(sph(.17, PAPER[(i + 1) % 4], -4.6 + i * 1.85, 5.05, -3.42));
+  }
+  scene.add(box(7.6, .05, 2.4, st.accent2, 0, .03, 1.5));
+  scene.add(box(6.8, .06, 1.8, st.accent, 0, .04, 1.5));
+  for (let i = 0; i < 22; i++) {
+    scene.add(sph(.1 + r() * .09, INK[i % 6], -5.5 + r() * 11, .12, 2.4 + r() * .8));
+  }
+
   // The 24 difference targets on a jittered 6x4 stage grid.
   const targets = [];
   const kinds = [st.prop, 'parcel', 'lantern', 'slot', 'crate', 'plant', 'tube', 'chart', 'sign', 'weight', 'kite'];
